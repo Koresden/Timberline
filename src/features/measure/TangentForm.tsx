@@ -21,6 +21,7 @@ import type { HeightEstimate } from '../../engine/types';
 import { useUnits } from '../../hooks/useUnits';
 import { useUnitField } from '../../hooks/useUnitField';
 import { useDeviceOrientation } from '../../hooks/useDeviceOrientation';
+import { useCamera } from '../../hooks/useCamera';
 import { NumericField } from '../../components/NumericField';
 import { SightPanel } from '../../components/SightPanel';
 
@@ -33,6 +34,9 @@ type AngleSlot = 'top' | 'base';
 export function TangentForm({ onMeasured }: TangentFormProps) {
   const units = useUnits();
   const orientation = useDeviceOrientation();
+  // Optional live-camera viewfinder (DB-11): display-only aiming aid. The tilt
+  // sensor still takes the measurement; no camera state gates anything below.
+  const camera = useCamera();
 
   // Raw string form state stays LOCAL to this feature (DB-0 / store note).
   // Distance is unit-bearing, so it goes through useUnitField (re-converts on a
@@ -82,11 +86,47 @@ export function TangentForm({ onMeasured }: TangentFormProps) {
     orientation.status === 'unsupported' || orientation.status === 'denied';
 
   const liveHeightLabel = result?.ok ? units.format(result.estimate.heightM, 'distance') : null;
+  // The callout always carries the estimate framing (auditor P1, DB-11 §4):
+  // a bare height over a live camera image would read as an instrument
+  // measurement of the pictured tree.
+  const liveBandLabel = result?.ok ? `± ${units.format(result.estimate.errorM, 'distance')}` : null;
 
   return (
     <div className="tangent-form">
-      {/* ── Sighting viewfinder (illustration; reflects the real height) ──── */}
-      <SightPanel heightLabel={liveHeightLabel} />
+      {/* ── Sighting viewfinder (live camera when enabled, illustration
+             otherwise; reflects the real height either way) ───────────────── */}
+      <SightPanel
+        heightLabel={liveHeightLabel}
+        bandLabel={liveBandLabel}
+        stream={camera.status === 'active' ? camera.stream : null}
+      />
+
+      {/* ── Camera sight control (optional aiming aid; never gates anything) ── */}
+      <div className="camera-row">
+        {camera.status === 'idle' && (
+          <button type="button" className="btn" onClick={() => void camera.start()}>
+            Enable camera sight
+          </button>
+        )}
+        {camera.status === 'starting' && (
+          <button type="button" className="btn" disabled>
+            Starting camera…
+          </button>
+        )}
+        {camera.status === 'active' && (
+          <button type="button" className="btn" onClick={camera.stop}>
+            Turn off camera sight
+          </button>
+        )}
+        {(camera.status === 'denied' || camera.status === 'unsupported') && (
+          <p className="sensor-fallback" role="status">
+            {camera.status === 'denied'
+              ? 'Camera permission was declined.'
+              : 'No camera is available here.'}{' '}
+            The illustration sight works the same — the measurement is unchanged.
+          </p>
+        )}
+      </div>
 
       {/* ── Device tilt capture ─────────────────────────────────────────── */}
       <div className="sensor-panel">
