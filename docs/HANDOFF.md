@@ -17,7 +17,10 @@ A browser-based (mobile-first) assistant for planning a tree felling operation. 
 | **Simulate** | Visualizes the fall before any saw touches wood | Plan output + user-placed obstacles | Top-down fall zone + side-view fall arc, danger radius, go/no-go assessment |
 
 ### Non-goals (v1)
-- No AR camera overlay (deviceorientation tilt sensing only; photo-based measurement is v2)
+- No AR camera overlay (deviceorientation tilt sensing only; photo-based measurement is v2).
+  *Amended by DB-11 (2026-07-17): a live-camera **viewfinder** for the tilt sight is in scope —
+  display-only, governed by the DB-11 §4 closed overlay whitelist; the camera never measures,
+  detects, or analyzes. Photo-based measurement itself remains v2.*
 - No species database beyond 4 broad classes (softwood, hardwood, dead/compromised, palm-like)
 - No account system, no backend — fully client-side, offline-capable PWA
 

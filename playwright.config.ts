@@ -18,7 +18,18 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'mobile-chrome', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'mobile-chrome',
+      use: {
+        ...devices['Pixel 7'],
+        // DB-11 camera-sight specs: a fake camera device + auto-granted
+        // permission prompt, so the live-viewfinder path runs headlessly.
+        // Harmless for specs that never touch the camera.
+        launchOptions: {
+          args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+        },
+      },
+    },
   ],
   // Boot the real app for e2e; reuse a running dev server locally.
   webServer: {
